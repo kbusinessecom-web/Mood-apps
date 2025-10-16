@@ -1,0 +1,36 @@
+# Kubernetes Ingress - HTTPS with cert-manager
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nutrition-humeur-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - api.nutrition-humeur.fr
+    - app.nutrition-humeur.fr
+    secretName: nutrition-humeur-tls
+  rules:
+  - host: api.nutrition-humeur.fr
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: backend-service
+            port:
+              number: 4000
+  - host: app.nutrition-humeur.fr
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web-service
+            port:
+              number: 80

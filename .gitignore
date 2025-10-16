@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.development
+
+# Build outputs
+dist/
+build/
+*.log
+
+# Database
+*.db
+*.sqlite
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.dockerignore
+
+# Secrets (NEVER COMMIT)
+infra/k8s/secrets.yaml
+*.pem
+*.key
+*.crt
+!*.example.*
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+
+# Expo (mobile)
+.expo/
+.expo-shared/
+
+# Cypress
+cypress/videos/
+cypress/screenshots/
+
+# Misc
+.cache/

@@ -1,0 +1,96 @@
+# Docker Compose configuration for Nutrition & Humeur - Local Development
+# Spins up: PostgreSQL, Redis, Backend API, ML Service, and Frontend Web
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: nutrition-humeur-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: nutrition_humeur_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: nutrition-humeur-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # NestJS Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nutrition-humeur-backend
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: nutrition_humeur_dev
+      REDIS_URL: redis://redis:6379
+      ML_SERVICE_URL: http://ml:8000/recommend
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: npm run start:dev
+
+  # FastAPI ML Service (Stub)
+  ml:
+    build:
+      context: ./ml
+      dockerfile: Dockerfile
+    container_name: nutrition-humeur-ml
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml:/app
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+
+  # React Web Frontend (Vite Dev Server)
+  web:
+    build:
+      context: ./frontend/web
+      dockerfile: Dockerfile.dev
+    container_name: nutrition-humeur-web
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:4000/api/v1
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_test_xxx
+    volumes:
+      - ./frontend/web:/app
+      - /app/node_modules
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  redis_data:
