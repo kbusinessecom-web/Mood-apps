@@ -1,0 +1,6 @@
+/* index.css: Tailwind init + base styles */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-offwhite text-gray-800; }
