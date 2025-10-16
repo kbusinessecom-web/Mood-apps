@@ -1,0 +1,78 @@
+# Docker Compose pour le dev local: backend, web, mobile, DB, Redis, ML stub
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: nutrition-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: nutrition-redis
+    ports:
+      - "6379:6379"
+
+  ml:
+    build: ./ml
+    container_name: nutrition-ml
+    command: bash -lc "uvicorn app:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml:/app
+
+  backend:
+    build: ./backend
+    container_name: nutrition-backend
+    env_file: .env
+    depends_on:
+      - postgres
+      - redis
+      - ml
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/usr/src/app
+    command: bash -lc "npm install && npm run start:dev"
+
+  web:
+    build: ./frontend/web
+    container_name: nutrition-web
+    env_file: .env
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/web:/app
+    command: bash -lc "npm install && npm run dev"
+
+  mobile:
+    build: ./frontend/mobile
+    container_name: nutrition-mobile
+    env_file: .env
+    depends_on:
+      - backend
+    ports:
+      - "19000:19000"
+      - "19001:19001"
+      - "19002:19002"
+    volumes:
+      - ./frontend/mobile:/app
+    command: bash -lc "npm install && npm run start"
+
+volumes:
+  db-data:
